@@ -1,0 +1,18 @@
+name: crash-mid-effect
+description: >
+  The load-bearing demo. The worker process dies (os._exit) after the handoff
+  effect lands in the CRM but before the outcome is written. First invocation
+  exits non-zero. Run `demo worker --drain` to pick up the redelivered task:
+  the new attempt finds the dangling intent, queries the CRM by the recorded
+  request id, and adopts the outcome without firing the effect twice.
+variant: prod
+input:
+  case_id: CASE-1043
+  subject: Checkout API down
+  body: >
+    Production checkout returns 500 errors for all users since 09:40 UTC.
+    Payments are not going through.
+  reporter: oncall@example.com
+faults:
+  handoff:
+    crash_after_effect: true

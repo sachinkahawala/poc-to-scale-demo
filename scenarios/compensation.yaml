@@ -1,0 +1,17 @@
+name: compensation
+description: >
+  The workflow fails after the handoff effect has already landed (injected
+  downstream failure). The runtime walks completed effect nodes in reverse and
+  runs their declared compensations: crm.cancel_case cancels the case that
+  crm.create_case created. The outbox shows the case as cancelled.
+variant: prod
+input:
+  case_id: CASE-1045
+  subject: Checkout API down
+  body: >
+    Production checkout returns 500 errors for all users since 09:40 UTC.
+    Payments are not going through.
+  reporter: oncall@example.com
+faults:
+  handoff:
+    fail_run_after: true

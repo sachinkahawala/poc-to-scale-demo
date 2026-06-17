@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Sync dependencies
+        run: uv sync --extra langgraph --extra msaf
+      - name: ruff
+        run: uv run ruff check src/ tests/
+      - name: mypy
+        run: uv run mypy src/
+      - name: pytest
+        run: uv run pytest -q
+
+  scenarios:
+    # The real verification: every scenario from the blog post, in stub mode
+    # (no Azure OpenAI needed), on both frameworks.
+    runs-on: ubuntu-latest
+    env:
+      DEMO_LOCK_SECONDS: "2" # fast redelivery so crash-mid-effect stays snappy
+    strategy:
+      matrix:
+        framework: [langgraph, msaf]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Sync dependencies
+        run: uv sync --extra langgraph --extra msaf
+      - name: happy
+        run: uv run demo run happy --framework ${{ matrix.framework }}
+      - name: transient-failure (3 attempts on enrich)
+        run: uv run demo run transient-failure --framework ${{ matrix.framework }}
+      - name: crash-mid-effect (must exit non-zero, then recover)
+        run: |
+          if uv run demo run crash-mid-effect --framework ${{ matrix.framework }}; then
+            echo "expected a non-zero exit from the crashed worker" && exit 1
+          fi
+          uv run demo worker --drain --framework ${{ matrix.framework }}
+      - name: compensation
+        run: uv run demo run compensation --framework ${{ matrix.framework }}
+      - name: replay from decide
+        run: |
+          uv run demo run replay --framework ${{ matrix.framework }} | tee run.log
+          RUN_ID=$(grep -oE 'run-[a-f0-9]{10}' run.log | head -1)
+          uv run demo replay "$RUN_ID" --from decide --framework ${{ matrix.framework }}
+      - name: human-review (park, approve, complete)
+        run: |
+          uv run demo run human-review --framework ${{ matrix.framework }} | tee park.log
+          TOKEN=$(grep -oE 'review_token=[a-f0-9]+' park.log | head -1 | cut -d= -f2)
+          uv run demo approve "$TOKEN" --framework ${{ matrix.framework }}
+
+  bicep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bicep build
+        run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      # `az deployment sub what-if` needs subscription credentials; run it
+      # locally before merging infra changes:
+      #   az deployment sub what-if --location <loc> \
+      #     --template-file infra/main.bicep \
+      #     --parameters environmentName=ci location=<loc> postgresPassword=<pw>

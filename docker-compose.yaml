@@ -1,0 +1,55 @@
+# Local prod-shaped stack: Postgres for durable state, the Azure Service Bus
+# emulator (plus its required SQL backing store) for the task queue.
+#
+# Not required for the quick start - the default backends are sqlite + a local
+# durable queue. Bring this up to run the same scenarios against the same
+# storage and queue semantics the Azure deployment uses:
+#
+#   docker compose up -d
+#   uv sync --extra langgraph --extra msaf --extra azure
+#   DEMO_STATE_BACKEND=postgres DEMO_BROKER_BACKEND=servicebus \
+#   SERVICEBUS_QUEUE=tasks-langgraph \
+#   SERVICEBUS_CONNECTION_STRING="Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;" \
+#   uv run demo run happy
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: demo
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  adminer:
+    image: adminer:latest
+    depends_on:
+      - postgres
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports:
+      - "8080:8080"
+
+  sqledge:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "LocalEmulator!1"
+
+  servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    depends_on:
+      - sqledge
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: sqledge
+      MSSQL_SA_PASSWORD: "LocalEmulator!1"
+    ports:
+      - "5672:5672"
+    volumes:
+      - ./docker/servicebus-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro

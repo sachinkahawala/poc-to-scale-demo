@@ -1,0 +1,13 @@
+name: happy
+description: >
+  Clean run: classify -> enrich + fetch_refs (parallel) -> decide -> handoff.
+  Every node one attempt, every outcome recorded.
+variant: prod
+input:
+  case_id: CASE-1041
+  subject: Checkout API down
+  body: >
+    Production checkout returns 500 errors for all users since 09:40 UTC.
+    Payments are not going through.
+  reporter: oncall@example.com
+faults: {}

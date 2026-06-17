@@ -1,0 +1,16 @@
+name: human-review
+description: >
+  decide comes back with confidence 0.6 (< 0.8), so the run takes the review
+  edge and parks. `demo inspect` shows the pending review;
+  `demo approve <token>` wakes the run and it completes through handoff.
+variant: prod
+input:
+  case_id: CASE-1044
+  subject: Strange totals on invoices
+  body: >
+    Some customers report incorrect line items on invoices since the last
+    deploy. Production billing api shows intermittent errors.
+  reporter: support@example.com
+faults:
+  decide:
+    force_confidence: 0.6

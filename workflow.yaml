@@ -1,0 +1,46 @@
+# The case-triage workflow from the post, as data.
+# https://coldforge.me/blog/from-poc-to-scale-long-running-ai-workflows
+#
+# One divergence from the post: `model` names are Azure OpenAI models here,
+# because this repo runs against Azure OpenAI. The gateway maps each model
+# name to a deployment via MODEL_DEPLOYMENT_* env vars, so the definition
+# stays data and the binding stays config.
+id: case-triage
+version: 3
+nodes:
+  - id: classify
+    kind: det
+    out: ClassifyResult
+    retry: { max: 3, backoff: exponential }
+  - id: enrich
+    kind: llm
+    model: gpt-4o
+    out: EnrichResult
+    retry: { max: 4, backoff: jitter }
+  - id: fetch_refs
+    kind: det
+    out: RefBundle
+    retry: { max: 2, backoff: exponential }
+  - id: decide
+    kind: llm
+    model: gpt-4o-mini
+    out: Decision
+    retry: { max: 3, backoff: jitter }
+  - id: review
+    kind: human
+    queue: ops-l2
+    sla_hours: 48
+    out: ReviewOutcome
+  - id: handoff
+    kind: effect
+    out: HandoffOutput
+    target: crm.create_case
+    compensate: crm.cancel_case
+    retry: { max: 3, backoff: exponential }
+edges:
+  - { from: classify,                to: enrich,     when: "category == 'incident'" }
+  - { from: classify,                to: fetch_refs }
+  - { from: [enrich, fetch_refs],    to: decide }
+  - { from: decide,                  to: review,     when: "confidence < 0.8" }
+  - { from: decide,                  to: handoff,    when: "confidence >= 0.8" }
+  - { from: review,                  to: handoff,    when: "approved" }

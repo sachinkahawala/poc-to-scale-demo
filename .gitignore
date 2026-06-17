@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+
+# Local run data (state stores, broker queues, sqlite files)
+.demo/
+
+# Secrets
+.env
+
+# Azure Developer CLI
+.azure/
+
+# OS
+.DS_Store

@@ -1,0 +1,79 @@
+[project]
+name = "poc-to-scale-demo"
+version = "0.1.0"
+description = "Companion demo for 'From POC to scale: long-running AI workflows' - the same typed-graph workflow on LangGraph and Microsoft Agent Framework, from one process to a durable, queue-driven runtime on Azure."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+    "rich>=13.7",
+    "httpx>=0.27",
+    "openai>=1.40",
+    "aiosqlite>=0.20",
+    "starlette>=0.38",
+    "uvicorn>=0.30",
+    "opentelemetry-sdk>=1.39",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+langgraph = [
+    "langgraph>=1.2",
+    "langgraph-checkpoint-sqlite>=2.0",
+    "langgraph-checkpoint-postgres>=3.0",
+    "psycopg[binary]>=3.2",
+]
+msaf = [
+    "agent-framework-core>=1.8",
+]
+azure = [
+    "azure-servicebus>=7.12",
+    "azure-identity>=1.17",
+    "azure-monitor-opentelemetry-exporter==1.0.0b45",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-PyYAML",
+]
+
+[project.scripts]
+demo = "cli.demo:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/common", "src/langgraph_app", "src/msaf_app", "src/cli"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+# Broker.pop(timeout=...) is a polling API, not a cancellation scope.
+ignore = ["ASYNC109"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+explicit_package_bases = true
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.uv]
+default-groups = ["dev"]

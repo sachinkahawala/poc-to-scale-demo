@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# `azd up` from the repo root provisions infra/main.bicep and deploys the same
+# image to every deployable. See docs/AZURE_DEPLOY.md for the walkthrough.
+name: poc-to-scale-demo
+infra:
+  path: infra
+services:
+  scheduler-langgraph:
+    project: .
+    host: containerapp
+    language: py
+    docker:
+      path: Dockerfile
+  worker-langgraph:
+    project: .
+    host: containerapp
+    language: py
+    docker:
+      path: Dockerfile
+  scheduler-msaf:
+    project: .
+    host: containerapp
+    language: py
+    docker:
+      path: Dockerfile
+  worker-msaf:
+    project: .
+    host: containerapp
+    language: py
+    docker:
+      path: Dockerfile
+  cli:
+    project: .
+    host: containerapp
+    language: py
+    docker:
+      path: Dockerfile

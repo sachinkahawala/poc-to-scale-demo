@@ -1,0 +1,17 @@
+name: replay
+description: >
+  A clean run meant to be replayed afterwards:
+      demo run replay
+      demo replay <run_id> --from decide
+  The replay voids outcomes from decide forward and re-walks the graph.
+  classify/enrich/fetch_refs short-circuit on their recorded outcomes (same
+  attempt numbers in the trace); decide and handoff get fresh attempts.
+variant: prod
+input:
+  case_id: CASE-1046
+  subject: Checkout API down
+  body: >
+    Production checkout returns 500 errors for all users since 09:40 UTC.
+    Payments are not going through.
+  reporter: oncall@example.com
+faults: {}

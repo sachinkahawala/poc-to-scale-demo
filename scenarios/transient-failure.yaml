@@ -1,0 +1,16 @@
+name: transient-failure
+description: >
+  enrich raises TransientError on attempts 1 and 2; the per-node retry policy
+  from workflow.yaml (max 4, jitter backoff) absorbs both. The trace shows
+  three attempts on enrich, final outcome ok.
+variant: prod
+input:
+  case_id: CASE-1042
+  subject: Checkout API down
+  body: >
+    Production checkout returns 500 errors for all users since 09:40 UTC.
+    Payments are not going through.
+  reporter: oncall@example.com
+faults:
+  enrich:
+    fail_transient: 2
